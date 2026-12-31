@@ -1,4 +1,5 @@
 import pg from "pg";
+import { rootCertificates } from "node:tls";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 export function database(testDb) {
@@ -10,11 +11,26 @@ export function database(testDb) {
     db.exec(readFileSync("migration.sql", "utf8"));
     return (q) => db.prepare(q);
   }
+  const uri = testDb ? null : new URL(url);
+  // pg replaces the ssl object when the connection string includes SSL options.
+  for (const option of ["ssl", "sslmode", "sslrootcert", "sslcert", "sslkey"])
+    uri?.searchParams.delete(option);
   const pool =
     testDb ||
     new pg.Pool({
-      connectionString: url,
-      ssl: { rejectUnauthorized: true },
+      connectionString: uri.href,
+      ssl: {
+        rejectUnauthorized: true,
+        ...(uri.hostname.endsWith(".pooler.supabase.com") ||
+        uri.hostname.endsWith(".supabase.co")
+          ? {
+              ca: [
+                ...rootCertificates,
+                readFileSync("prod-supabase.cer", "utf8"),
+              ],
+            }
+          : {}),
+      },
       max: 2,
       idleTimeoutMillis: 10000,
       connectionTimeoutMillis: 8000,

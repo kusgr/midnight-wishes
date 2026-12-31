@@ -28,6 +28,11 @@ function isAdminCode(code) {
 export function createApp(sql) {
   const app = express(),
     secure = !!(process.env.PUBLIC_ORIGIN || process.env.VERCEL);
+  if (process.env.VERCEL) app.set("trust proxy", 1);
+  // Vercel supplies X-Forwarded-For. Express does not use RFC Forwarded.
+  const limits = process.env.VERCEL
+    ? { validate: { forwardedHeader: false } }
+    : {};
   app.use(
     helmet({
       referrerPolicy: { policy: "no-referrer" },
@@ -41,7 +46,7 @@ export function createApp(sql) {
   );
   app.use(
     "/api",
-    rateLimit({ windowMs: 60000, limit: 200 }),
+    rateLimit({ ...limits, windowMs: 60000, limit: 200 }),
     async (r, s, next) => {
       s.set("Cache-Control", "no-store");
       if (
@@ -74,7 +79,7 @@ export function createApp(sql) {
   );
   app.post(
     "/api/auth",
-    rateLimit({ windowMs: 600000, limit: 20 }),
+    rateLimit({ ...limits, windowMs: 600000, limit: 20 }),
     express.json({ limit: "2kb" }),
     async (r, s) => {
       let { phone, name, code } = r.body,
