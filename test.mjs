@@ -31,7 +31,11 @@ const server = pgTest
     });
 let browser;
 try {
-  browser = await chromium.launch({ channel: "msedge" });
+  browser = await chromium.launch(
+    process.env.CHROMIUM_PATH
+      ? { executablePath: process.env.CHROMIUM_PATH }
+      : { channel: "msedge" },
+  );
   const ctx = await browser.newContext({
     viewport: { width: 1586, height: 992 },
     permissions: ["clipboard-read", "clipboard-write"],
@@ -94,9 +98,18 @@ try {
   await click("Sign in");
   await click("Create new wish");
   await credit();
+  const continueButton = p.getByRole("button", {
+    name: "Continue",
+    exact: true,
+  });
+  await fill("Recipient name", "   ");
+  assert.ok(await continueButton.isDisabled());
   await fill("Recipient name", "Mira");
   await click("Continue");
   await click("Continue");
+  await fill("Opening line", "Happy New Year!");
+  await fill("Personal message", "   ");
+  assert.ok(await continueButton.isDisabled());
   await fill(
     "Personal message",
     "A long letter about the midnight sky. ".repeat(100),
@@ -152,6 +165,10 @@ try {
   await click("Reveal a little note");
   await p.getByText("Hidden treasure", { exact: true }).first().waitFor();
   await click("Continue");
+  await p.route("**/api/save", (route) => route.abort(), { times: 1 });
+  await click("Publish wish");
+  await p.getByText(/Connection lost/).waitFor();
+  await p.route("**/api/list", (route) => route.abort(), { times: 1 });
   await click("Publish wish");
   await p.getByRole("checkbox").check();
   await p.waitForTimeout(650);

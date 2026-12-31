@@ -65,6 +65,7 @@ export default function Studio({ name }: { name: string }) {
     [query, search] = useState(""),
     [filter, choose] = useState("All"),
     [sort, order] = useState("Newest"),
+    [saveError, setSaveError] = useState(""),
     [busy, wait] = useState(false),
     [unlocked, unlock] = useState(remaining <= performance.now());
   const [key, keyFor] = useState(""),
@@ -92,6 +93,7 @@ export default function Studio({ name }: { name: string }) {
     }
   }, [edit, key]);
   function finish() {
+    setSaveError("");
     sessionStorage.removeItem(key);
     set(undefined);
   }
@@ -149,27 +151,52 @@ export default function Studio({ name }: { name: string }) {
         }}
       />
     );
+    const missingStep = !w.recipient.trim() ? 0 : !w.message.trim() ? 2 : null;
     async function save(publish: boolean) {
+      if (publish && missingStep !== null) {
+        next(missingStep);
+        return;
+      }
       if (
         !publish &&
         w.token &&
         !confirm("Revoke this link and return to drafts?")
       )
         return;
+      setSaveError("");
       wait(true);
       try {
         const { photos, voice, music, ...fields } = w;
         const meta = await api("save", { ...fields, publish });
+        if (!meta.id || (publish && !meta.token))
+          throw new Error(
+            "Save could not be confirmed. Check your studio before retrying.",
+          );
         finish();
-        await refresh();
         if (publish) share({ ...w, ...meta });
+        // A list refresh is independent of the confirmed save.
+        const item = { created: Date.now(), ...fields, ...meta };
+        load((items) => [item, ...items.filter((wish) => wish.id !== item.id)]);
+        refresh().catch(() => {
+          // Keep the saved item available while offline.
+        });
+      } catch (error) {
+        setSaveError(
+          error instanceof TypeError
+            ? "Connection lost. Your wish is still here. Check your studio before retrying."
+            : error instanceof Error
+              ? error.message
+              : "Could not save your wish.",
+        );
       } finally {
         wait(false);
       }
     }
     const mode =
       tab ||
-      ["Countdown", "Reveal", "Letter", "Lanterns", "Lanterns", "Lanterns"][step];
+      ["Countdown", "Reveal", "Letter", "Lanterns", "Lanterns", "Lanterns"][
+        step
+      ];
     const everyone = w.relation === "Everyone";
     const suggestion =
       (everyone
@@ -348,6 +375,14 @@ export default function Studio({ name }: { name: string }) {
             >
               See changes
             </button>
+            {missingStep === step && (
+              <p role="alert">
+                {step === 0
+                  ? "Enter a recipient name or choose Wish for everyone."
+                  : "Write a personal message in the letter or tap Append suggestion."}
+              </p>
+            )}
+            {saveError && <p role="alert">{saveError}</p>}
             {step > 0 && <button onClick={() => next(step - 1)}>Back</button>}
             <button disabled={busy} onClick={() => save(false)}>
               Save draft
@@ -355,7 +390,7 @@ export default function Studio({ name }: { name: string }) {
             {step < 5 ? (
               <button
                 className="primary"
-                disabled={busy}
+                disabled={busy || missingStep === step}
                 onClick={async (e) => {
                   if (
                     step === 2 &&
@@ -553,4 +588,3 @@ export default function Studio({ name }: { name: string }) {
     </main>
   );
 }
-
