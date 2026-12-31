@@ -4,3 +4,5 @@ dist
 *.png
 *.jpg
 .admin-key
+.env*
+.vercel/

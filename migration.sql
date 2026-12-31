@@ -8,3 +8,4 @@ CREATE TABLE IF NOT EXISTS wishes(id INTEGER PRIMARY KEY AUTOINCREMENT,owner INT
 CREATE INDEX IF NOT EXISTS owned ON wishes(owner);
 CREATE VIEW IF NOT EXISTS public_wishes AS SELECT token,json_extract(data,'$.recipient') recipient,json_extract(data,'$.sender') sender,json_extract(data,'$.theme') theme, CASE WHEN unixepoch('subsec')*1000>=unlock THEN data END payload FROM wishes JOIN events ON event=events.id WHERE token IS NOT NULL;
 CREATE TABLE IF NOT EXISTS suspended(owner INTEGER PRIMARY KEY REFERENCES creators ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS admin_sessions(hash TEXT PRIMARY KEY,expires INTEGER NOT NULL);

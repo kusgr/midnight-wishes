@@ -13,10 +13,22 @@ const secret = randomUUID();
 process.env.TEST_ADMIN = secret;
 process.env.ADMIN_KEY_HASH =
   "test:" + scryptSync(secret, "test", 64).toString("hex");
-const server = spawn(process.execPath, ["server.mjs"], {
-  env: { ...process.env, PORT: 3418, DB_FILE: file, PUBLIC_ORIGIN: "" },
-  stdio: "inherit",
-});
+delete process.env.DATABASE_URL;
+delete process.env.VERCEL;
+process.env.DB_FILE = ":memory:";
+process.env.PUBLIC_ORIGIN = "";
+const pgTest = process.argv.includes("--postgres");
+const local = pgTest
+  ? new (await import("@electric-sql/pglite")).PGlite()
+  : null;
+const server = pgTest
+  ? (await import("./server.mjs"))
+      .createApp((await import("./database.mjs")).database(local))
+      .listen(3418, "127.0.0.1")
+  : spawn(process.execPath, ["server.mjs"], {
+      env: { ...process.env, PORT: 3418, DB_FILE: file, PUBLIC_ORIGIN: "" },
+      stdio: "inherit",
+    });
 let browser;
 try {
   browser = await chromium.launch({ channel: "msedge" });
@@ -39,8 +51,13 @@ try {
     }
   }
   await p.goto(origin);
-  const db = new DatabaseSync(file);
-  db.exec("update events set unlock=unixepoch()*1000+3600000");
+  const db = local || new DatabaseSync(file);
+  assert.ok((await fetch(origin + "/api/time")).ok);
+  await db.exec(
+    pgTest
+      ? "update midnight.events set unlock=4102444800000"
+      : "update events set unlock=unixepoch()*1000+3600000",
+  );
   await p.reload();
   await p.waitForTimeout(1300);
   await sharp(await p.screenshot())
@@ -164,7 +181,11 @@ try {
   await visitor.goto(url);
   await visitor.getByText(/Opens 1/).waitFor();
   assert.equal(await visitor.locator("footer a").count(), 1);
-  db.exec("update events set unlock=0");
+  await db.exec(
+    pgTest
+      ? "update midnight.events set unlock=0"
+      : "update events set unlock=0",
+  );
   for (let j = 0; j < 5; j++) {
     await post("save", { ...w, theme: j, publish: true });
     await visitor.reload();
@@ -241,8 +262,8 @@ try {
     assert.equal((await post("auth", { code })).status(), 403);
   }
   console.log("Flows OK");
-  db.close();
+  await db.close();
 } finally {
   await browser?.close();
-  server.kill();
+  pgTest ? server.close() : server.kill();
 }

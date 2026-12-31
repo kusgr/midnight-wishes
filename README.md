@@ -12,3 +12,13 @@ Run npm test after building, on Windows with Edge installed and port 3418 availa
 
 Compared design.png (scaled concept.png) and render.png at a 1586 × 992 source viewport, plus mobile.png at 390 × 844. The header, two-line serif headline, champagne CTA, open countdown and indigo fireworks composition follow the concept. Moved the year higher and reduced mobile wordmark size to keep the access control in view. Live numerals, separate sky illustration and a smaller button differ from the mockup. The supporting lines use the requested copy. No additional above-fold text. Mobile hides the two section anchors and wraps the headline. Recipient tests also use 375 × 750.
 
+
+## Supabase on Vercel
+
+Set DATABASE_URL in Production to the Supabase transaction pooler URI, with the database password URL-encoded. Keep this server-only. A new deployment is required after changes. The first API call creates the midnight schema in a transaction using postgres.sql. This requires schema creation privileges. No SQLite data is uploaded. Run node test.mjs --postgres to test against isolated PGlite.
+
+Check /api/time on the production origin for a JSON response with now and unlock. The tables are under midnight, not public. Admin login requires a separate server-only ADMIN_KEY_HASH in salt:hex format (scrypt, 64 bytes). Generate a fresh random admin code and its hash locally using the following command. Keep the first output private and put only the second in Vercel.
+
+    node -e "const c=require('node:crypto'),s=c.randomBytes(16).toString('hex'),k=c.randomBytes(24).toString('hex');console.log(k);console.log(s+':'+c.scryptSync(k,s,64).toString('hex'))"
+
+Use Vercel Firewall rate limits for production traffic. Application rate counters are per function instance.
