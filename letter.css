@@ -1,0 +1,272 @@
+.cosmos {
+  isolation: isolate;
+  position: relative;
+  perspective: 850px;
+  padding: 80px 7%;
+  background:
+    radial-gradient(ellipse, #80539744, #05052199),
+    url(/sky.webp) center/cover;
+  border-radius: 24px;
+  animation: arrive 0.8s both;
+  overflow: hidden;
+}
+.desk,
+.scene article.stationery {
+  position: relative;
+  background-image: repeating-radial-gradient(
+    ellipse at top left,
+    #7746000a 0 1px,
+    transparent 1px 3px
+  );
+  box-shadow:
+    inset 0 0 40px #743e1722,
+    0 4px #bf9b71,
+    0 20px 42px #04031f99;
+  border-radius: 4px;
+  outline: 1px solid currentColor;
+  outline-offset: -12px;
+  padding: 32px;
+  transition: transform 0.45s;
+  transform: rotateY(var(--tilt, 0deg)) rotateX(5deg);
+}
+.desk:focus-within {
+  transform: none;
+}
+.desk textarea {
+  resize: vertical;
+  min-height: 245px;
+  line-height: 1.6;
+  background: transparent;
+  color: inherit;
+  border: none;
+  border-radius: 0;
+  padding: 8px;
+  caret-color: currentColor;
+  scroll-margin: 100px;
+}
+.desk textarea::placeholder {
+  color: inherit;
+  opacity: 0.64;
+}
+.desk b {
+  position: absolute;
+  bottom: 0;
+  color: #ffc360;
+  pointer-events: none;
+  animation: dust 0.8s both;
+}
+.orbit {
+  position: absolute;
+  padding: 6px 14px;
+  color: #ffe4ad;
+  font: italic 500 21px "Cormorant Garamond";
+  box-shadow: 0 0 22px #ffb27033;
+  animation: drift 4s infinite alternate;
+}
+.orbit0,
+.orbit1 {
+  top: 16px;
+}
+.orbit2,
+.orbit3 {
+  bottom: 16px;
+}
+.orbit0,
+.orbit2 {
+  left: 6%;
+}
+.orbit1,
+.orbit3 {
+  right: 6%;
+  animation-delay: -2s;
+}
+.settings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+.settings label {
+  width: 100%;
+  min-width: 0;
+  margin: 10px 0;
+}
+.envelope {
+  display: block;
+  aspect-ratio: 1.6;
+  position: relative;
+  border: 0;
+  border-radius: 5px;
+  margin: 100px auto 35px;
+  background: #b4804a;
+  perspective: 950px;
+  box-shadow: 0 25px 48px #04031499;
+}
+.envelope:disabled {
+  opacity: 1;
+}
+.envelope i {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.sheet {
+  margin: 4%;
+  background: #fff2d9;
+  color: #b7884a;
+  font-size: 42px;
+}
+.pocket {
+  background:
+    linear-gradient(34deg, #efd3a4 49.6%, #cd9964 50%, transparent 50.5%),
+    linear-gradient(-34deg, #ffeacf 49.6%, #c8975f 50%, #f1d5ab 51%);
+  clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 0 100%);
+}
+.flap {
+  background: linear-gradient(#fff2da, #e2bb83);
+  clip-path: polygon(0 0, 100% 0, 50% 62%);
+  transform-origin: top;
+  z-index: 2;
+}
+.envelope .seal {
+  z-index: 3;
+  margin: auto;
+  width: 18%;
+  aspect-ratio: 1;
+  background: radial-gradient(#bc603c, #79231e);
+  color: #ffdb8b;
+  border: 4px double #d9985d;
+  border-radius: 50%;
+  font-size: 26px;
+  box-shadow: 0 4px 8px #42140788;
+}
+.opening .seal {
+  animation: breakseal 0.44s both;
+}
+.opening .flap {
+  animation: lift 0.85s 0.36s both;
+}
+.opening .sheet {
+  animation: slide 0.95s 1.05s both;
+}
+.scene article.stationery {
+  transform: none;
+  line-height: 1.6;
+  animation: unfold 0.7s both;
+  transform-origin: top;
+}
+.stationery h2,
+.stationery h3 {
+  font-style: italic;
+}
+.stationery > p {
+  animation: rise 0.6s 0.3s both;
+}
+.stationery h3 {
+  animation: rise 0.6s 0.6s both;
+}
+.stationery small,
+.downloads small {
+  display: block;
+}
+.stationery .ornament {
+  text-align: center;
+}
+.stationery .ink {
+  animation: ink 0.36s;
+}
+.downloads {
+  margin: 14px auto;
+}
+.downloads button {
+  background: #11122bed;
+}
+.live .stationery {
+  animation: none !important;
+}
+@keyframes ink {
+  from {
+    opacity: 0.72;
+    text-shadow: 0 0 9px #ffbd75;
+  }
+}
+@keyframes unfold {
+  from {
+    transform: perspective(850px) rotateX(-64deg) scale(0.7);
+    opacity: 0;
+  }
+}
+@keyframes slide {
+  to {
+    transform: translateY(-90%) scale(1.08);
+  }
+}
+@keyframes lift {
+  0% {
+    z-index: 2;
+  }
+  55%,
+  100% {
+    z-index: 0;
+  }
+  100% {
+    transform: rotateX(179deg);
+  }
+}
+@keyframes breakseal {
+  to {
+    transform: scale(1.4) rotate(38deg);
+    opacity: 0;
+  }
+}
+@keyframes drift {
+  to {
+    translate: 0 7px;
+  }
+}
+@keyframes arrive {
+  from {
+    transform: perspective(800px) rotateX(15deg) scale(0.83);
+    opacity: 0;
+  }
+}
+@keyframes dust {
+  from {
+    opacity: 1;
+  }
+  to {
+    translate: 14px -140px;
+    opacity: 0;
+  }
+}
+@media (max-width: 550px) {
+  .desk {
+    padding: 21px 14px;
+  }
+  .cosmos {
+    padding-inline: 4%;
+  }
+  .orbit {
+    font-size: 18px;
+  }
+  .settings {
+    grid-template-columns: 1fr;
+  }
+  .scene article.stationery {
+    padding: 26px 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cosmos *,
+  .cosmos,
+  .stationery,
+  .stationery *,
+  .envelope * {
+    animation: none !important;
+    transform: none !important;
+  }
+  .desk b {
+    display: none;
+  }
+}
+.desk textarea:focus{outline:1px solid currentColor;outline-offset:2px;border-radius:5px}

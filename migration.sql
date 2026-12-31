@@ -1,0 +1,10 @@
+PRAGMA foreign_keys=ON;
+PRAGMA journal_mode=WAL;
+CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY, unlock INTEGER);
+INSERT OR IGNORE INTO events VALUES('ny27',unixepoch('2026-12-31T18:30:00Z')*1000);
+CREATE TABLE IF NOT EXISTS creators(id INTEGER PRIMARY KEY,name TEXT,phone TEXT,hash TEXT UNIQUE);
+CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,owner INTEGER REFERENCES creators ON DELETE CASCADE,expires INTEGER);
+CREATE TABLE IF NOT EXISTS wishes(id INTEGER PRIMARY KEY AUTOINCREMENT,owner INTEGER REFERENCES creators ON DELETE CASCADE,event TEXT DEFAULT 'ny27' REFERENCES events,created INTEGER,token TEXT UNIQUE,data TEXT);
+CREATE INDEX IF NOT EXISTS owned ON wishes(owner);
+CREATE VIEW IF NOT EXISTS public_wishes AS SELECT token,json_extract(data,'$.recipient') recipient,json_extract(data,'$.sender') sender,json_extract(data,'$.theme') theme, CASE WHEN unixepoch('subsec')*1000>=unlock THEN data END payload FROM wishes JOIN events ON event=events.id WHERE token IS NOT NULL;
+CREATE TABLE IF NOT EXISTS suspended(owner INTEGER PRIMARY KEY REFERENCES creators ON DELETE CASCADE);
