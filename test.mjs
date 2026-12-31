@@ -171,17 +171,20 @@ try {
   await p.route("**/api/list", (route) => route.abort(), { times: 1 });
   await click("Publish wish");
   await p.getByRole("checkbox").check();
-  await p.waitForTimeout(650);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.getByAltText("Story preview").evaluate((img) => img.decode());
   await click("Copy wish link");
   const url = await p.evaluate(() => navigator.clipboard.readText());
   const [dl] = await Promise.all([
     p.waitForEvent("download"),
-    click("Download Story image"),
+    p.getByRole("link", { name: "Download Story image" }).click(),
   ]);
   const { width, height, data } = PNG.sync.read(readFileSync(await dl.path()));
   assert.equal(width, 1080);
   assert.equal(height, 1920);
   assert.equal(jsQR(new Uint8ClampedArray(data), width, height)?.data, url);
+  assert.equal(dl.suggestedFilename(), "Midnight-Wishes.png");
+  await p.setViewportSize({ width: 1340, height: 910 });
   console.log("Story OK");
   const req = ctx.request;
   const get = async (path) => (await req.get(origin + "/api/" + path)).json();

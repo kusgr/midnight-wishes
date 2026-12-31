@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import QR from "qrcode";
 import { Wish, Field, CopyButton } from "./shared";
 const styles = [
@@ -10,12 +10,6 @@ const styles = [
   "Playful and Colourful",
   "Cosmic Celebration",
 ];
-function download(src: string, name: string) {
-  const a = document.createElement("a");
-  a.download = name + ".png";
-  a.href = src;
-  a.click();
-}
 export default function Story({ w, close }: { w: Wish; close: () => void }) {
   const url = location.origin + "/w/" + w.token;
   const [i, set] = useState([0, 3, 1, 2, 5, 4][w.style]),
@@ -23,25 +17,35 @@ export default function Story({ w, close }: { w: Wish; close: () => void }) {
     [qr, toggle] = useState(false),
     [caption, edit] = useState("Your New Year surprise is here ✨"),
     [ready, done] = useState(""),
-    [saved, save] = useState(false);
-  const ref = useRef<HTMLCanvasElement>(null);
+    [png, setPng] = useState(""),
+    [failed, setFailed] = useState(false),
+    [attempt, retry] = useState(0);
   useEffect(() => {
-    let stop = false;
-    done("");
+    let stop = false,
+      src = "";
+    setPng("");
+    setFailed(false);
     async function draw() {
-      await document.fonts.load('italic 500 100px "Cormorant Garamond"');
-      await document.fonts.ready;
-      const image = new Image(),
-        code = new Image();
-      image.src = i === 6 ? "/themes.webp" : "/sky.webp";
-      code.src = await QR.toDataURL(url, {
+      const image = new Image();
+      if ([1, 3, 6].includes(i)) {
+        image.src = i === 6 ? "/themes.webp" : "/sky.webp";
+        // The gradient still works if the artwork cannot load.
+        await image.decode().catch(() => {});
+      }
+      await document.fonts
+        ?.load('italic 500 100px "Cormorant Garamond"')
+        .catch(() => {});
+      if (stop) return;
+      const code = await QR.toCanvas(url, {
         errorCorrectionLevel: "H",
         width: 600,
       });
-      await Promise.all([image.decode(), code.decode()]);
       if (stop) return;
-      const canvas = ref.current!,
-        c = canvas.getContext("2d")!,
+      done(code.toDataURL());
+      const canvas = document.createElement("canvas");
+      canvas.width = 1080;
+      canvas.height = 1920;
+      const c = canvas.getContext("2d")!,
         g = c.createLinearGradient(0, 0, 600, 1920);
       g.addColorStop(
         0,
@@ -69,7 +73,7 @@ export default function Story({ w, close }: { w: Wish; close: () => void }) {
       );
       c.fillStyle = g;
       c.fillRect(0, 0, 1080, 1920);
-      if (i === 1)
+      if (i === 1 && image.naturalWidth)
         c.drawImage(
           image,
           0,
@@ -81,7 +85,7 @@ export default function Story({ w, close }: { w: Wish; close: () => void }) {
           1080,
           1920,
         );
-      if (i === 6) {
+      if (i === 6 && image.naturalWidth) {
         c.globalAlpha = 0.48;
         c.drawImage(
           image,
@@ -96,7 +100,7 @@ export default function Story({ w, close }: { w: Wish; close: () => void }) {
         );
         c.globalAlpha = 1;
       }
-      if (i === 3) {
+      if (i === 3 && image.naturalWidth) {
         c.save();
         c.translate(540, 880);
         c.rotate(-0.05);
@@ -127,7 +131,7 @@ export default function Story({ w, close }: { w: Wish; close: () => void }) {
       }
       c.fillStyle = ink;
       line("N E W   Y E A R", 260, 36);
-      if (i === 3) c.fillStyle = "white";
+      if (i === 3 && image.naturalWidth) c.fillStyle = "white";
       line("2027", 615, i === 5 ? 252 : 300, i !== 5);
       c.fillStyle = ink;
       line("For " + w.recipient, 827, 88, true);
@@ -136,24 +140,45 @@ export default function Story({ w, close }: { w: Wish; close: () => void }) {
       if (w.sender) line("From " + w.sender, 1250, 47, true);
       if (qr) c.drawImage(code, 415, 1410, 250, 250);
       line("Midnight Wishes", 1740, 34);
-      done(code.src);
+      const encoded = canvas.toDataURL("image/png").split(",")[1];
+      if (!encoded) throw new Error("PNG export failed");
+      const bytes = atob(encoded);
+      const buffer = new Uint8Array(bytes.length);
+      for (let index = 0; index < bytes.length; index++)
+        buffer[index] = bytes.charCodeAt(index);
+      const blob = new Blob([buffer], { type: "image/png" });
+      src = URL.createObjectURL(blob);
+      setPng(src);
     }
-    draw();
+    draw().catch(() => {
+      if (!stop) setFailed(true);
+    });
     return () => {
       stop = true;
+      if (src) URL.revokeObjectURL(src);
     };
-  }, [i, text, qr, url, w]);
+  }, [i, text, qr, url, w, attempt]);
   return (
     <main>
       <button onClick={close}>Back to studio</button>
       <h2>Instagram Story studio</h2>
       <div className="row">
-        <canvas
-          ref={ref}
-          width="1080"
-          height="1920"
-          style={{ width: 290, maxWidth: "95%", borderRadius: 16 }}
-        />
+        <div style={{ width: 290, maxWidth: "95%", aspectRatio: "9 / 16" }}>
+          {png ? (
+            <img
+              src={png}
+              alt="Story preview"
+              style={{ width: "100%", borderRadius: 16 }}
+            />
+          ) : failed ? (
+            <div role="alert">
+              Couldn't create the image.{" "}
+              <button onClick={() => retry(attempt + 1)}>Try again</button>
+            </div>
+          ) : (
+            <span role="status">Preparing Story image…</span>
+          )}
+        </div>
         <section style={{ maxWidth: 420 }}>
           <Field
             title="Story style"
@@ -170,25 +195,29 @@ export default function Story({ w, close }: { w: Wish; close: () => void }) {
             />
             Include QR code
           </label>
-          <button
-            disabled={!ready}
-            className="primary"
-            onClick={() => {
-              download(ref.current!.toDataURL(), "Midnight-Wishes");
-              save(true);
-            }}
-          >
-            Download Story image
-          </button>
+          {png && (
+            <>
+              <a
+                className="button primary"
+                href={png}
+                download="Midnight-Wishes.png"
+              >
+                Download Story image
+              </a>
+              <p>
+                If the download doesn't start, press and hold the preview to
+                save the image.
+              </p>
+            </>
+          )}
           <CopyButton value={url} label="Copy wish link" />
-          <p>
-            <button
-              disabled={!ready}
-              onClick={() => download(ready, "Wish-QR")}
-            >
-              Download QR
-            </button>
-          </p>
+          {ready && (
+            <p>
+              <a className="button" href={ready} download="Wish-QR.png">
+                Download QR
+              </a>
+            </p>
+          )}
           <Field title="Share caption" value={caption} on={edit} max={180} />
           <a
             className="button"
@@ -216,7 +245,7 @@ export default function Story({ w, close }: { w: Wish; close: () => void }) {
         </section>
       </div>
       <article>
-        <h3>{saved ? "Your Story is almost ready ✨" : "How to share"}</h3>
+        <h3>How to share</h3>
         Download the image and copy your wish link. Create a Story in Instagram
         with the image. Choose Stickers → Link, paste your URL and label it
         “Open your surprise ✨”.

@@ -39,6 +39,7 @@ export function createApp(sql) {
       contentSecurityPolicy: {
         directives: {
           "upgrade-insecure-requests": secure ? [] : null,
+          "img-src": ["'self'", "data:", "blob:"],
           "media-src": ["'self'", "data:", "blob:"],
         },
       },
