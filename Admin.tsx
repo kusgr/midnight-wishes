@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { api, Field, themes } from "./shared";
+import { api, CopyButton, Field, themes } from "./shared";
 type Profile = {
   id: number;
   name: string;
@@ -7,7 +7,12 @@ type Profile = {
   paused: number;
   count: number;
 };
-type Entry = { id: number; theme: number; created: number; published: number };
+type Entry = {
+  id: number;
+  theme: number;
+  created: number;
+  token: string | null;
+};
 export default function Admin() {
   const [users, set] = useState<Profile[]>([]),
     [user, select] = useState<Profile>(),
@@ -67,12 +72,35 @@ export default function Admin() {
           </button>
           <button onClick={() => select(undefined)}>All users</button>
           <h3>Wishes · {items.length}</h3>
-          {items.map((i) => (
-            <p key={i.id}>
-              {themes[i.theme]} · {new Date(i.created).toLocaleDateString()} ·{" "}
-              {i.published ? "Published" : "Draft"}
-            </p>
-          ))}
+          {items.map((i) => {
+            const url = i.token ? location.origin + "/w/" + i.token : null;
+            return (
+              <article key={i.id}>
+                <strong>
+                  Wish #{i.id} · {themes[i.theme]}
+                </strong>
+                <p>
+                  {new Date(i.created).toLocaleDateString()} ·{" "}
+                  {url ? "Published" : "Draft"}
+                </p>
+                {url && (
+                  <>
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ overflowWrap: "anywhere", color: "inherit" }}
+                    >
+                      {url}
+                    </a>
+                    <div>
+                      <CopyButton value={url} label="Copy wish link" />
+                    </div>
+                  </>
+                )}
+              </article>
+            );
+          })}
         </section>
       ) : (
         <section className="panel">

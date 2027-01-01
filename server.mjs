@@ -180,7 +180,7 @@ export function createApp(sql) {
   app.get("/api/admin/users/:id", async (r, s) =>
     s.json(
       await sql(
-        "SELECT id,created,json_extract(data,'$.theme') theme, token IS NOT NULL published FROM wishes WHERE owner=?",
+        "SELECT id,created,json_extract(data,'$.theme') theme, token FROM wishes WHERE owner=? ORDER BY id DESC",
       ).all(r.params.id),
     ),
   );

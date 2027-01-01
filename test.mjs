@@ -272,9 +272,22 @@ try {
   assert.equal((await get("list")).length, 1);
   assert.equal((await req.get(origin + "/api/admin/users")).status(), 403);
   if (process.env.TEST_ADMIN) {
+    const published = await (
+      await post("save", { ...duplicate, id: undefined, publish: true })
+    ).json();
+    assert.ok(published.token);
+    assert.equal((await req.get(origin + "/api/admin/users/1")).status(), 403);
     await post("auth", { code: process.env.TEST_ADMIN });
     await p.goto(origin);
     await click("View profile");
+    const link = origin + "/w/" + published.token;
+    const links = p.locator('article a[href*="/w/"]');
+    await links.first().waitFor();
+    assert.equal(await links.count(), 1);
+    assert.equal(await links.first().getAttribute("href"), link);
+    await click("Copy wish link");
+    await p.getByText("Copied!", { exact: true }).waitFor();
+    assert.equal(await p.evaluate(() => navigator.clipboard.readText()), link);
     await fill("Display name", "Changed");
     await click("Save profile");
     await p.getByText("Changed").waitFor();
