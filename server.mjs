@@ -19,7 +19,8 @@ const adminKey =
     : "");
 function isAdminCode(code) {
   if (!adminKey) return false;
-  const [salt, digest] = adminKey.split(":");
+  const [salt, digest] = adminKey.trim().split(":").map((part) => part.trim());
+  if (!salt || !digest || !/^[a-f0-9]{128}$/i.test(digest)) return false;
   return timingSafeEqual(
     scryptSync(code, salt, 64),
     Buffer.from(digest, "hex"),
